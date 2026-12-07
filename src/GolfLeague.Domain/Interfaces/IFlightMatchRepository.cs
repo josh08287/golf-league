@@ -7,6 +7,7 @@ public interface IFlightMatchRepository
     Task<IReadOnlyList<FlightMatch>> GetByHalfAsync(int halfId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<FlightMatch>> GetByFlightAsync(int flightId, int halfId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<FlightMatch>> GetByRoundAsync(int roundId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<FlightMatch>> GetByRoundsAsync(IEnumerable<int> roundIds, CancellationToken cancellationToken = default);
     Task<FlightMatch?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
     Task AddRangeAsync(IEnumerable<FlightMatch> matches, CancellationToken cancellationToken = default);
 

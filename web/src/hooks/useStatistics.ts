@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api';
-import type { Course, CourseStatistics, PlayerStatistics, MostImprovedResult, LeagueLeaderboards, JoesVsOthersStatistics, SeasonWrapUp } from '@/types/api';
+import type { Course, CourseStatistics, PlayerStatistics, PlayerLeagueComparison, MostImprovedResult, LeagueLeaderboards, JoesVsOthersStatistics, SeasonWrapUp } from '@/types/api';
 
 export interface StatisticsPeriod {
   seasonId?: number | null;
@@ -23,6 +23,8 @@ export const statisticsKeys = {
     [...statisticsKeys.all, 'course', String(courseId), period ?? null] as const,
   player: (playerId: number | string) =>
     [...statisticsKeys.all, 'player', String(playerId)] as const,
+  playerLeagueComparison: (playerId: number | string, period?: StatisticsPeriod) =>
+    [...statisticsKeys.all, 'player-league-comparison', String(playerId), period ?? null] as const,
   mostImproved: (period?: StatisticsPeriod) =>
     [...statisticsKeys.all, 'most-improved', period ?? null] as const,
   leaderboards: (period?: StatisticsPeriod) =>
@@ -67,6 +69,20 @@ export function usePlayerStatistics(playerId: number | string) {
     queryFn: async () => {
       const response = await apiClient.get<PlayerStatistics>(
         `/players/${playerId}/statistics`,
+      );
+      return response.data;
+    },
+    enabled: Boolean(playerId),
+  });
+}
+
+export function usePlayerLeagueComparison(playerId: number | string, period?: StatisticsPeriod) {
+  return useQuery({
+    queryKey: statisticsKeys.playerLeagueComparison(playerId, period),
+    queryFn: async () => {
+      const response = await apiClient.get<PlayerLeagueComparison>(
+        `/players/${playerId}/league-comparison`,
+        { params: periodParams(period) },
       );
       return response.data;
     },

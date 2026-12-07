@@ -1,6 +1,6 @@
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useLeaguePrefix } from '@/context/LeagueContext';
-import { ArrowLeft, Trophy, TrendingDown, TrendingUp, Target, GitCompare } from 'lucide-react';
+import { ArrowLeft, Trophy, TrendingDown, TrendingUp, Target, GitCompare, Users, History, Grid3X3, BarChart3, ArrowRight } from 'lucide-react';
 import { useState } from 'react';
 import { usePlayer, useHandicapHistory, usePlayerRounds, usePlayerSkipRound } from '@/hooks/usePlayers';
 import { usePlayerStatistics } from '@/hooks/useStatistics';
@@ -33,6 +33,9 @@ import { ErrorMessage } from '@/components/ui/ErrorMessage';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { PlayerCompareModal } from '@/components/PlayerCompareModal';
 import { HandicapChart } from '@/components/HandicapChart';
+import { LeagueComparisonSection } from '@/components/player/LeagueComparisonSection';
+import { ScoreHistorySection } from '@/components/player/ScoreHistorySection';
+import { HoleByHoleHistorySection } from '@/components/player/HoleByHoleHistorySection';
 import { formatShortDate } from '@/lib/utils';
 import { normalizeRoundStatus, formatNineHoleSide } from '@/lib/enumUtils';
 
@@ -585,9 +588,12 @@ function PlayerStatsSection({ playerId }: { playerId: string }) {
   );
 }
 
+type ProfileTab = 'overview' | 'comparison' | 'scores' | 'holes';
+
 export function PlayerProfilePage() {
   const prefix = useLeaguePrefix();
   const { playerId } = useParams<{ playerId: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const user = useAuthStore((s) => s.user);
   const player = usePlayer(playerId ?? '');
   const handicapSort = useSortableTable('playerHandicapHistory');
@@ -598,6 +604,19 @@ export function PlayerProfilePage() {
 
   const [compareOpen, setCompareOpen] = useState(false);
 
+  const rawTab = searchParams.get('tab');
+  const activeTab: ProfileTab =
+    rawTab === 'comparison' || rawTab === 'scores' || rawTab === 'holes'
+      ? rawTab
+      : 'overview';
+
+  function setTab(tab: ProfileTab) {
+    const next = new URLSearchParams(searchParams);
+    if (tab === 'overview') next.delete('tab');
+    else next.set('tab', tab);
+    setSearchParams(next, { replace: true });
+  }
+
   const playerData = player.data;
   const isOwnProfile = user?.playerId != null && user.playerId === playerId;
   const history = handicapHistory.data ?? [];
@@ -605,8 +624,16 @@ export function PlayerProfilePage() {
   const selfSkipEnabled = featureFlags.data?.[FEATURE_FLAG_KEYS.selfSkipRoundsEnabled] ?? false;
   const showUpcomingSection = isOwnProfile && selfSkipEnabled;
   // When the upcoming-rounds section has its own home for a round, don't
-  // also duplicate it in the Past Rounds table below.
+  // also duplicate it in the Recent Rounds preview below.
   const pastRounds = showUpcomingSection ? rounds.filter((r) => !isUpcoming(r)) : rounds;
+  const recentRounds = pastRounds.slice(0, 5);
+
+  const tabs: { key: ProfileTab; label: string; icon: typeof BarChart3 }[] = [
+    { key: 'overview', label: 'Overview', icon: BarChart3 },
+    { key: 'comparison', label: 'League Comparison', icon: Users },
+    { key: 'scores', label: 'Full Score History', icon: History },
+    { key: 'holes', label: 'Hole-by-Hole History', icon: Grid3X3 },
+  ];
 
   return (
     <div className="space-y-6">
@@ -628,10 +655,18 @@ export function PlayerProfilePage() {
             title={playerData.fullName}
             description={playerData.flightName ?? undefined}
           >
+            <Button
+              variant={activeTab === 'comparison' ? 'default' : 'secondary'}
+              size="sm"
+              onClick={() => setTab('comparison')}
+            >
+              <Users className="h-4 w-4 mr-1" />
+              Compare with League
+            </Button>
             {!isOwnProfile && user?.playerId != null && (
-              <Button variant="secondary" size="sm" onClick={() => setCompareOpen(true)}>
+              <Button variant="outline" size="sm" onClick={() => setCompareOpen(true)}>
                 <GitCompare className="h-4 w-4 mr-1" />
-                Compare
+                Compare 1v1
               </Button>
             )}
             <Badge variant={playerData.isActive ? 'green' : 'secondary'}>
@@ -646,19 +681,6 @@ export function PlayerProfilePage() {
               currentPlayerId={user.playerId}
               otherPlayerId={playerId}
             />
-          )}
-
-          {isOwnProfile && (
-            <div className="space-y-3">
-              <TeeTimePreferenceSelector
-                playerId={parseInt(playerId!, 10)}
-                currentMask={playerData.preferredTeeTimeSlots ?? 0}
-              />
-              <TeeTimeEmailOptOutToggle
-                playerId={parseInt(playerId!, 10)}
-                optOut={playerData.teeTimeEmailOptOut ?? false}
-              />
-            </div>
           )}
 
           {/* Stats cards */}
@@ -705,175 +727,241 @@ export function PlayerProfilePage() {
               </CardContent>
             </Card>
           </div>
+
+          {/* Profile section tabs */}
+          <div className="border-b border-gray-200 overflow-x-auto">
+            <nav className="-mb-px flex gap-1 sm:gap-2" aria-label="Player profile sections">
+              {tabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setTab(tab.key)}
+                    className={[
+                      'inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors',
+                      isActive
+                        ? 'border-primary-900 text-primary-900'
+                        : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700',
+                    ].join(' ')}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {activeTab === 'comparison' && playerId && (
+            <LeagueComparisonSection
+              playerId={playerId}
+              playerName={playerData.fullName}
+              isOwnProfile={isOwnProfile}
+            />
+          )}
+
+          {activeTab === 'scores' && playerId && (
+            <ScoreHistorySection playerId={playerId} />
+          )}
+
+          {activeTab === 'holes' && playerId && (
+            <HoleByHoleHistorySection playerId={playerId} />
+          )}
+
+          {activeTab === 'overview' && (
+            <div className="space-y-6">
+              {isOwnProfile && (
+                <div className="space-y-3">
+                  <TeeTimePreferenceSelector
+                    playerId={parseInt(playerId!, 10)}
+                    currentMask={playerData.preferredTeeTimeSlots ?? 0}
+                  />
+                  <TeeTimeEmailOptOutToggle
+                    playerId={parseInt(playerId!, 10)}
+                    optOut={playerData.teeTimeEmailOptOut ?? false}
+                  />
+                </div>
+              )}
+
+              {/* Player Statistics Section */}
+              <PlayerStatsSection playerId={playerId ?? ''} />
+
+              {/* Handicap chart */}
+              <section>
+                <h2 className="text-lg font-semibold text-gray-900 mb-4">
+                  Handicap Trend
+                </h2>
+                {handicapHistory.isPending && <FullPageSpinner />}
+                {handicapHistory.isError && (
+                  <ErrorMessage message="Could not load handicap history." />
+                )}
+                {!handicapHistory.isPending && !handicapHistory.isError && (
+                  <HandicapChart history={history} />
+                )}
+              </section>
+
+              {/* Handicap history table */}
+              <section>
+                <h2 className="text-lg font-semibold text-gray-900 mb-4">
+                  Handicap History
+                </h2>
+
+                {history.length > 0 && (
+                  <div className="rounded-lg border border-gray-200 bg-white overflow-hidden">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-gray-50">
+                          <SortableTableHead column="date" sort={handicapSort.sort} onSort={handicapSort.cycle}>
+                            Date
+                          </SortableTableHead>
+                          <SortableTableHead column="index" sort={handicapSort.sort} onSort={handicapSort.cycle} className="text-right">
+                            18-Hole
+                          </SortableTableHead>
+                          <SortableTableHead column="nineHole" sort={handicapSort.sort} onSort={handicapSort.cycle} className="text-right">
+                            9-Hole
+                          </SortableTableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {history.map((h, i) => (
+                          <TableRow key={`${h.effectiveDate}-${i}`}>
+                            <TableCell>{formatShortDate(h.effectiveDate)}</TableCell>
+                            <TableCell className="text-right font-semibold tabular-nums">
+                              {h.handicapIndex.toFixed(1)}
+                            </TableCell>
+                            <TableCell className="text-right tabular-nums text-gray-600">
+                              {h.nineHoleHandicapIndex.toFixed(1)}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+                {!handicapHistory.isPending && history.length === 0 && (
+                  <p className="text-gray-500 text-sm">No handicap history recorded yet.</p>
+                )}
+              </section>
+
+              {/* Upcoming rounds — self-skip/unskip, feature-flagged */}
+              {showUpcomingSection && !playerRounds.isPending && (
+                <UpcomingRoundsSection rounds={rounds} />
+              )}
+
+              {/* Recent rounds preview with link to Full Score History tab */}
+              <section>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-lg font-semibold text-gray-900">
+                    Recent Rounds
+                  </h2>
+                  {pastRounds.length > 0 && (
+                    <Button variant="ghost" size="sm" onClick={() => setTab('scores')}>
+                      View Full Score History ({pastRounds.length})
+                      <ArrowRight className="h-4 w-4 ml-1" />
+                    </Button>
+                  )}
+                </div>
+
+                {playerRounds.isPending && <FullPageSpinner />}
+                {playerRounds.isError && (
+                  <ErrorMessage message="Could not load round history." />
+                )}
+
+                {playerRounds.data && recentRounds.length > 0 && (
+                  <div className="rounded-lg border border-gray-200 bg-white overflow-hidden">
+                    <Table>
+                      <TableHeader>
+                        <TableRow className="bg-gray-50">
+                          <SortableTableHead column="date" sort={roundsSort.sort} onSort={roundsSort.cycle}>
+                            Date
+                          </SortableTableHead>
+                          <SortableTableHead column="course" sort={roundsSort.sort} onSort={roundsSort.cycle}>
+                            Course
+                          </SortableTableHead>
+                          <SortableTableHead column="week" sort={roundsSort.sort} onSort={roundsSort.cycle} className="text-center">
+                            Wk
+                          </SortableTableHead>
+                          <SortableTableHead column="status" sort={roundsSort.sort} onSort={roundsSort.cycle} className="text-center">
+                            Status
+                          </SortableTableHead>
+                          <SortableTableHead column="gross" sort={roundsSort.sort} onSort={roundsSort.cycle} className="text-right">
+                            Gross
+                          </SortableTableHead>
+                          <SortableTableHead column="net" sort={roundsSort.sort} onSort={roundsSort.cycle} className="text-right">
+                            Net
+                          </SortableTableHead>
+                          <SortableTableHead column="differential" sort={roundsSort.sort} onSort={roundsSort.cycle} className="text-right">
+                            Diff
+                          </SortableTableHead>
+                          <SortableTableHead column="grossPts" sort={roundsSort.sort} onSort={roundsSort.cycle} className="text-right">
+                            Gross Pts
+                          </SortableTableHead>
+                          <SortableTableHead column="netPts" sort={roundsSort.sort} onSort={roundsSort.cycle} className="text-right">
+                            Net Pts
+                          </SortableTableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {recentRounds.map((r) => {
+                          const statusNormalized = normalizeRoundStatus(r.status);
+                          const statusVariant =
+                            statusNormalized === 'Finalized'
+                              ? 'green'
+                              : statusNormalized === 'InProgress'
+                                ? 'amber'
+                                : statusNormalized === 'Scheduled'
+                                  ? 'blue'
+                                  : 'secondary';
+                          return (
+                            <TableRow key={r.roundId}>
+                              <TableCell>
+                                <Link
+                                  to={`${prefix}/rounds/${r.roundId}`}
+                                  className="text-primary-900 hover:underline"
+                                >
+                                  {formatShortDate(r.roundDate)}
+                                </Link>
+                              </TableCell>
+                              <TableCell className="text-gray-700">
+                                {r.courseName}{' '}
+                                <span className="text-gray-400 text-xs">({formatNineHoleSide(r.nineHoleSide)})</span>
+                              </TableCell>
+                              <TableCell className="text-center text-gray-500">{r.weekNumber}</TableCell>
+                              <TableCell className="text-center">
+                                <Badge variant={statusVariant}>{statusNormalized}</Badge>
+                              </TableCell>
+                              <TableCell className="text-right tabular-nums">
+                                {r.totalGrossStrokes ?? '—'}
+                              </TableCell>
+                              <TableCell className="text-right tabular-nums">
+                                {r.totalNetStrokes ?? '—'}
+                              </TableCell>
+                              <TableCell className="text-right tabular-nums text-gray-600">
+                                {r.scoreDifferential != null ? r.scoreDifferential.toFixed(1) : '—'}
+                              </TableCell>
+                              <TableCell className="text-right tabular-nums">
+                                {r.totalGrossStablefordPoints ?? '—'}
+                              </TableCell>
+                              <TableCell className="text-right font-semibold tabular-nums">
+                                {r.totalNetStablefordPoints ?? '—'}
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+                {!playerRounds.isPending && pastRounds.length === 0 && (
+                  <p className="text-gray-500 text-sm">No rounds played yet.</p>
+                )}
+              </section>
+            </div>
+          )}
         </>
       )}
-
-      {/* Player Statistics Section */}
-      <PlayerStatsSection playerId={playerId ?? ''} />
-
-      {/* Handicap chart */}
-      <section>
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">
-          Handicap Trend
-        </h2>
-        {handicapHistory.isPending && <FullPageSpinner />}
-        {handicapHistory.isError && (
-          <ErrorMessage message="Could not load handicap history." />
-        )}
-        {!handicapHistory.isPending && !handicapHistory.isError && (
-          <HandicapChart history={history} />
-        )}
-      </section>
-
-      {/* Handicap history table */}
-      <section>
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">
-          Handicap History
-        </h2>
-
-        {history.length > 0 && (
-          <div className="rounded-lg border border-gray-200 bg-white overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-gray-50">
-                  <SortableTableHead column="date" sort={handicapSort.sort} onSort={handicapSort.cycle}>
-                    Date
-                  </SortableTableHead>
-                  <SortableTableHead column="index" sort={handicapSort.sort} onSort={handicapSort.cycle} className="text-right">
-                    18-Hole
-                  </SortableTableHead>
-                  <SortableTableHead column="nineHole" sort={handicapSort.sort} onSort={handicapSort.cycle} className="text-right">
-                    9-Hole
-                  </SortableTableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {history.map((h, i) => (
-                  <TableRow key={`${h.effectiveDate}-${i}`}>
-                    <TableCell>{formatShortDate(h.effectiveDate)}</TableCell>
-                    <TableCell className="text-right font-semibold tabular-nums">
-                      {h.handicapIndex.toFixed(1)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums text-gray-600">
-                      {h.nineHoleHandicapIndex.toFixed(1)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-        {!handicapHistory.isPending && history.length === 0 && (
-          <p className="text-gray-500 text-sm">No handicap history recorded yet.</p>
-        )}
-      </section>
-
-      {/* Upcoming rounds — self-skip/unskip, feature-flagged */}
-      {showUpcomingSection && !playerRounds.isPending && (
-        <UpcomingRoundsSection rounds={rounds} />
-      )}
-
-      {/* Past rounds */}
-      <section>
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">
-          Past Rounds
-        </h2>
-
-        {playerRounds.isPending && <FullPageSpinner />}
-        {playerRounds.isError && (
-          <ErrorMessage message="Could not load round history." />
-        )}
-
-        {playerRounds.data && pastRounds.length > 0 && (
-          <div className="rounded-lg border border-gray-200 bg-white overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-gray-50">
-                  <SortableTableHead column="date" sort={roundsSort.sort} onSort={roundsSort.cycle}>
-                    Date
-                  </SortableTableHead>
-                  <SortableTableHead column="course" sort={roundsSort.sort} onSort={roundsSort.cycle}>
-                    Course
-                  </SortableTableHead>
-                  <SortableTableHead column="week" sort={roundsSort.sort} onSort={roundsSort.cycle} className="text-center">
-                    Wk
-                  </SortableTableHead>
-                  <SortableTableHead column="status" sort={roundsSort.sort} onSort={roundsSort.cycle} className="text-center">
-                    Status
-                  </SortableTableHead>
-                  <SortableTableHead column="gross" sort={roundsSort.sort} onSort={roundsSort.cycle} className="text-right">
-                    Gross
-                  </SortableTableHead>
-                  <SortableTableHead column="net" sort={roundsSort.sort} onSort={roundsSort.cycle} className="text-right">
-                    Net
-                  </SortableTableHead>
-                  <SortableTableHead column="differential" sort={roundsSort.sort} onSort={roundsSort.cycle} className="text-right">
-                    Diff
-                  </SortableTableHead>
-                  <SortableTableHead column="grossPts" sort={roundsSort.sort} onSort={roundsSort.cycle} className="text-right">
-                    Gross Pts
-                  </SortableTableHead>
-                  <SortableTableHead column="netPts" sort={roundsSort.sort} onSort={roundsSort.cycle} className="text-right">
-                    Net Pts
-                  </SortableTableHead>
-                  
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {pastRounds.map((r) => {
-                  const statusNormalized = normalizeRoundStatus(r.status);
-                  const statusVariant =
-                    statusNormalized === 'Finalized'
-                      ? 'green'
-                      : statusNormalized === 'InProgress'
-                        ? 'amber'
-                        : statusNormalized === 'Scheduled'
-                          ? 'blue'
-                          : 'secondary';
-                  return (
-                    <TableRow key={r.roundId}>
-                      <TableCell>
-                        <Link
-                          to={`${prefix}/rounds/${r.roundId}`}
-                          className="text-primary-900 hover:underline"
-                        >
-                          {formatShortDate(r.roundDate)}
-                        </Link>
-                      </TableCell>
-                      <TableCell className="text-gray-700">
-                        {r.courseName}{' '}
-                        <span className="text-gray-400 text-xs">({formatNineHoleSide(r.nineHoleSide)})</span>
-                      </TableCell>
-                      <TableCell className="text-center text-gray-500">{r.weekNumber}</TableCell>
-                      <TableCell className="text-center">
-                        <Badge variant={statusVariant}>{statusNormalized}</Badge>
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {r.totalGrossStrokes ?? '—'}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {r.totalNetStrokes ?? '—'}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums text-gray-600">
-                        {r.scoreDifferential != null ? r.scoreDifferential.toFixed(1) : '—'}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {r.totalGrossStablefordPoints ?? '—'}
-                      </TableCell>
-                      <TableCell className="text-right font-semibold tabular-nums">
-                        {r.totalNetStablefordPoints ?? '—'}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-        {!playerRounds.isPending && pastRounds.length === 0 && (
-          <p className="text-gray-500 text-sm">No rounds played yet.</p>
-        )}
-      </section>
     </div>
   );
 }

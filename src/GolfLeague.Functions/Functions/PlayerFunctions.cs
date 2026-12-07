@@ -293,6 +293,23 @@ public sealed class PlayerFunctions
         return result.ToOkResult();
     }
 
+    [Function("GetPlayerScoreHistory")]
+    public async Task<IActionResult> GetPlayerScoreHistory(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "v1/players/{id}/score-history")] HttpRequest req,
+        string id,
+        CancellationToken cancellationToken)
+    {
+        if (!int.TryParse(id, out var playerId))
+            return new BadRequestObjectResult(new { error = "Invalid player ID." });
+
+        int? seasonId = int.TryParse(req.Query["seasonId"], out var s) ? s : null;
+        int? halfId = int.TryParse(req.Query["halfId"], out var h) ? h : null;
+        int? courseId = int.TryParse(req.Query["courseId"], out var c) ? c : null;
+
+        var result = await _mediator.Send(new GetPlayerScoreHistoryQuery(playerId, seasonId, halfId, courseId), cancellationToken);
+        return result.ToOkResult();
+    }
+
     [Function("GetHandicapHistory")]
     public async Task<IActionResult> GetHandicapHistory(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "v1/players/{id}/handicap-history")] HttpRequest req,

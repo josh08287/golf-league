@@ -1376,3 +1376,288 @@ export interface TeeTimeSideGames {
   eligibleGameTypes: SideGameType[];
   configuredGames: TeeTimeSideGame[];
 }
+
+// ── Player vs League Comparison ───────────────────────────────────────────────
+
+export interface HeadToHeadComparison {
+  sharedRoundsCount: number;
+  grossWins: number;
+  grossLosses: number;
+  grossTies: number;
+  netWins: number;
+  netLosses: number;
+  netTies: number;
+  netPointsWins: number;
+  netPointsLosses: number;
+  netPointsTies: number;
+  avgGrossDiff: number | null;
+  avgNetDiff: number | null;
+  avgNetPointsDiff: number | null;
+  matchPlayWins: number;
+  matchPlayLosses: number;
+  matchPlayHalves: number;
+  matchPlayPointsFor: number;
+  matchPlayPointsAgainst: number;
+}
+
+export interface PlayerComparisonRow {
+  playerId: number;
+  playerName: string;
+  flightId: number | null;
+  flightName: string | null;
+  isActive: boolean;
+  isSubstitute: boolean;
+  isTargetPlayer: boolean;
+  currentHandicap: number | null;
+  nineHoleHandicap: number | null;
+  handicapTrend: number | null;
+  bestHandicap: number | null;
+  worstHandicap: number | null;
+  roundsPlayed: number;
+  roundsFinalized: number;
+  roundsSkipped: number;
+  totalHolesPlayed: number;
+  averageGrossStrokes: number | null;
+  averageNetStrokes: number | null;
+  averageScoreToPar: number | null;
+  averageGrossStablefordPoints: number | null;
+  averageNetStablefordPoints: number | null;
+  totalGrossStablefordPoints: number;
+  totalNetStablefordPoints: number;
+  averageDifferential: number | null;
+  bestGrossStrokes: number | null;
+  worstGrossStrokes: number | null;
+  bestNetStrokes: number | null;
+  worstNetStrokes: number | null;
+  bestNetStablefordPoints: number | null;
+  worstNetStablefordPoints: number | null;
+  bestGrossStablefordPoints: number | null;
+  bestDifferential: number | null;
+  grossStdDev: number | null;
+  netStdDev: number | null;
+  netPointsStdDev: number | null;
+  recentAverageGross: number | null;
+  recentAverageNet: number | null;
+  recentAverageNetPoints: number | null;
+  eagleOrBetterCount: number;
+  birdieCount: number;
+  parCount: number;
+  bogeyCount: number;
+  doubleBogeyOrWorseCount: number;
+  birdieOrBetterPct: number | null;
+  parOrBetterPct: number | null;
+  bogeyPct: number | null;
+  doubleOrWorsePct: number | null;
+  maxScoreHoleCount: number;
+  par3Average: number | null;
+  par4Average: number | null;
+  par5Average: number | null;
+  frontNineAverageGross: number | null;
+  backNineAverageGross: number | null;
+  holesWithPuttData: number;
+  averagePuttsPerHole: number | null;
+  onePuttPct: number | null;
+  threePuttOrMorePct: number | null;
+  strokesGainedPuttingTotal: number | null;
+  strokesGainedPuttingPerHole: number | null;
+  holesWithFairwayData: number;
+  fairwaysHitPct: number | null;
+  holesWithGirData: number;
+  girPct: number | null;
+  par3SkinsWon: number;
+  par3SkinValue: number;
+  ctpWins: number;
+  matchPlayWins: number;
+  matchPlayHalves: number;
+  matchPlayLosses: number;
+  matchPlayTotalPoints: number;
+  matchPlayWinPct: number | null;
+  headToHead: HeadToHeadComparison | null;
+}
+
+export interface MetricBenchmark {
+  key: string;
+  label: string;
+  category: string;
+  unit: string;
+  lowerIsBetter: boolean;
+  playerValue: number | null;
+  leagueAverage: number | null;
+  leagueMedian: number | null;
+  leagueBest: number | null;
+  leagueBestPlayerName: string | null;
+  leagueBestPlayerId: number | null;
+  flightAverage: number | null;
+  leagueRank: number | null;
+  leagueRankedCount: number;
+  leaguePercentile: number | null;
+  flightRank: number | null;
+  flightRankedCount: number;
+}
+
+export interface HoleLeagueComparison {
+  courseId: number;
+  courseName: string;
+  holeNumber: number;
+  par: number;
+  strokeIndex: number;
+  playerTimesPlayed: number;
+  playerAvgGross: number | null;
+  playerAvgNet: number | null;
+  playerAvgScoreToPar: number | null;
+  playerAvgNetPoints: number | null;
+  playerBestGross: number | null;
+  playerWorstGross: number | null;
+  leagueAvgGross: number | null;
+  leagueAvgNet: number | null;
+  leagueAvgScoreToPar: number | null;
+  leagueScoresRecorded: number;
+  flightAvgGross: number | null;
+  flightAvgNet: number | null;
+  flightAvgScoreToPar: number | null;
+  playerGrossRank: number | null;
+  leaguePlayersOnHole: number;
+}
+
+export interface PlayerLeagueComparison {
+  targetPlayerId: number;
+  targetPlayerName: string;
+  targetFlightId: number | null;
+  targetFlightName: string | null;
+  seasonId: number | null;
+  halfId: number | null;
+  totalPlayersInLeague: number;
+  playersWithFinalizedRounds: number;
+  totalOpponentsFaced: number;
+  overallHeadToHeadGrossWins: number;
+  overallHeadToHeadGrossLosses: number;
+  overallHeadToHeadGrossTies: number;
+  overallHeadToHeadNetWins: number;
+  overallHeadToHeadNetLosses: number;
+  overallHeadToHeadNetTies: number;
+  overallHeadToHeadNetPointsWins: number;
+  overallHeadToHeadNetPointsLosses: number;
+  overallHeadToHeadNetPointsTies: number;
+  targetPlayer: PlayerComparisonRow;
+  benchmarks: MetricBenchmark[];
+  players: PlayerComparisonRow[];
+  holeComparisons: HoleLeagueComparison[];
+}
+
+// ── Player Full Score History & Hole-by-Hole History ──────────────────────────
+
+export interface PlayerHoleScoreHistoryItem {
+  holeNumber: number;
+  par: number;
+  strokeIndex: number;
+  grossStrokes: number;
+  handicapStrokes: number;
+  netStrokes: number;
+  grossToPar: number;
+  netToPar: number;
+  grossStablefordPoints: number;
+  netStablefordPoints: number;
+  isMaxScore: boolean;
+  putts: number | null;
+  firstPuttDistanceFeet: number | null;
+  fairwayHit: boolean | null;
+  gir: boolean | null;
+}
+
+export interface PlayerRoundScoreHistory {
+  roundId: number;
+  roundDate: string;
+  weekNumber: number;
+  seasonId: number;
+  seasonName: string;
+  halfId: number | null;
+  halfName: string | null;
+  courseId: number;
+  courseName: string;
+  courseRating: number;
+  slopeRating: number;
+  nineHoleSide: NineHoleSide;
+  roundType: RoundType;
+  status: RoundStatus;
+  flightName: string | null;
+  handicapIndexAtTime: number;
+  courseHandicap: number;
+  totalPar: number | null;
+  totalGrossStrokes: number | null;
+  totalNetStrokes: number | null;
+  grossToPar: number | null;
+  netToPar: number | null;
+  totalGrossStablefordPoints: number | null;
+  totalNetStablefordPoints: number | null;
+  scoreDifferential: number | null;
+  totalPutts: number | null;
+  holesWithPutts: number;
+  fairwaysHit: number | null;
+  fairwaysAttempted: number;
+  greensInRegulation: number | null;
+  girAttempted: number;
+  eagleOrBetterCount: number;
+  birdieCount: number;
+  parCount: number;
+  bogeyCount: number;
+  doubleBogeyOrWorseCount: number;
+  isWithdrawn: boolean;
+  skippedWeek: boolean;
+  isSubstitute: boolean;
+  holes: PlayerHoleScoreHistoryItem[];
+}
+
+export interface PlayerHoleRoundEntry {
+  roundId: number;
+  roundDate: string;
+  weekNumber: number;
+  grossStrokes: number;
+  netStrokes: number;
+  handicapStrokes: number;
+  grossToPar: number;
+  netStablefordPoints: number;
+  putts: number | null;
+  fairwayHit: boolean | null;
+  gir: boolean | null;
+  isMaxScore: boolean;
+}
+
+export interface PlayerHoleCareerSummary {
+  courseId: number;
+  courseName: string;
+  holeNumber: number;
+  par: number;
+  strokeIndex: number;
+  timesPlayed: number;
+  averageGrossStrokes: number;
+  averageNetStrokes: number;
+  averageScoreToPar: number;
+  averageNetStablefordPoints: number;
+  bestGross: number;
+  worstGross: number;
+  eagleOrBetterCount: number;
+  birdieCount: number;
+  parCount: number;
+  bogeyCount: number;
+  doubleBogeyOrWorseCount: number;
+  averagePutts: number | null;
+  fairwayHitPct: number | null;
+  girPct: number | null;
+  history: PlayerHoleRoundEntry[];
+}
+
+export interface ScoreHistoryFilterOption {
+  id: number;
+  name: string;
+}
+
+export interface PlayerScoreHistory {
+  playerId: number;
+  playerName: string;
+  totalRounds: number;
+  finalizedScoredRounds: number;
+  availableSeasons: ScoreHistoryFilterOption[];
+  availableCourses: ScoreHistoryFilterOption[];
+  rounds: PlayerRoundScoreHistory[];
+  holeSummaries: PlayerHoleCareerSummary[];
+}

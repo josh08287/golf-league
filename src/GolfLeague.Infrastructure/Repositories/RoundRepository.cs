@@ -356,6 +356,9 @@ public sealed class RoundRepository : IRoundRepository
     public async Task<IReadOnlyList<RoundParticipant>> GetParticipantsAsyncByPlayer(int playerId, CancellationToken cancellationToken = default)
         => await _context.RoundParticipants
             .Include(rp => rp.Round).ThenInclude(r => r.Course).ThenInclude(c => c.Holes)
+            .Include(rp => rp.Round).ThenInclude(r => r.Season)
+            .Include(rp => rp.Round).ThenInclude(r => r.Half)
+            .Include(rp => rp.Flight)
             .Include(rp => rp.HoleScores)
             // Round.Course.Holes and HoleScores are two independent collections
             // on this query — see GetByIdAsync's comment on the same shape.

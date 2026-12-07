@@ -6,9 +6,16 @@ import type {
   HandicapHistoryEntry,
   PagedResponse,
   PlayerRoundSummary,
+  PlayerScoreHistory,
   UnlinkedPlayer,
   UnlinkedSubstitute,
 } from '@/types/api';
+
+export interface PlayerScoreHistoryFilters {
+  seasonId?: number | null;
+  halfId?: number | null;
+  courseId?: number | null;
+}
 
 function unwrap<T>(data: unknown): T {
   if (data && typeof data === 'object' && 'data' in (data as object)) {
@@ -29,6 +36,8 @@ export const playerKeys = {
     [...playerKeys.all, 'handicapHistory', playerId] as const,
   rounds: (playerId: string) =>
     [...playerKeys.all, 'rounds', playerId] as const,
+  scoreHistory: (playerId: string, filters?: PlayerScoreHistoryFilters) =>
+    [...playerKeys.all, 'scoreHistory', playerId, filters ?? null] as const,
 };
 
 // ── Hooks ─────────────────────────────────────────────────────────────────────
@@ -191,6 +200,24 @@ export function usePlayerRounds(playerId: string, sort?: TableSort) {
       }
       const response = await apiClient.get<PlayerRoundSummary[]>(
         `/players/${playerId}/rounds`,
+        { params },
+      );
+      return response.data;
+    },
+    enabled: Boolean(playerId),
+  });
+}
+
+export function usePlayerScoreHistory(playerId: string, filters?: PlayerScoreHistoryFilters) {
+  return useQuery({
+    queryKey: playerKeys.scoreHistory(playerId, filters),
+    queryFn: async () => {
+      const params: Record<string, string> = {};
+      if (filters?.seasonId != null) params.seasonId = String(filters.seasonId);
+      if (filters?.halfId != null) params.halfId = String(filters.halfId);
+      if (filters?.courseId != null) params.courseId = String(filters.courseId);
+      const response = await apiClient.get<PlayerScoreHistory>(
+        `/players/${playerId}/score-history`,
         { params },
       );
       return response.data;

@@ -39,6 +39,16 @@ public sealed class FlightMatchRepository : IFlightMatchRepository
             .Where(m => m.RoundId == roundId)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<FlightMatch>> GetByRoundsAsync(IEnumerable<int> roundIds, CancellationToken cancellationToken = default)
+    {
+        var ids = roundIds.Distinct().ToList();
+        if (ids.Count == 0) return [];
+
+        return await _context.FlightMatches
+            .Where(m => ids.Contains(m.RoundId))
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<FlightMatch?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
         => _context.FlightMatches
             .Include(m => m.Player1)

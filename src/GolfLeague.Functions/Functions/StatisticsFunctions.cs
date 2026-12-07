@@ -43,6 +43,20 @@ public sealed class StatisticsFunctions
         return result.ToOkResult();
     }
 
+    [Function("GetPlayerLeagueComparison")]
+    public async Task<IActionResult> GetPlayerLeagueComparison(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "v1/players/{id}/league-comparison")] HttpRequest req,
+        string id,
+        CancellationToken cancellationToken)
+    {
+        if (!int.TryParse(id, out var playerId))
+            return new BadRequestObjectResult(new { error = "Invalid player ID." });
+
+        var (seasonId, halfId, _) = ParsePeriod(req);
+        var result = await _mediator.Send(new GetPlayerLeagueComparisonQuery(playerId, seasonId, halfId), cancellationToken);
+        return result.ToOkResult();
+    }
+
     [Function("GetMostImprovedPlayer")]
     public async Task<IActionResult> GetMostImprovedPlayer(
         [HttpTrigger(AuthorizationLevel.Anonymous, "get", Route = "v1/statistics/most-improved")] HttpRequest req,
